@@ -2,12 +2,13 @@ import { Test } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {jest,describe,beforeEach,it,expect} from '@jest/globals'
 
 describe('TasksService', () => {
   let service: TasksService;
 
   const prismaMock = {
-    task: { findUnique: jest.fn(), delete: jest.fn() }
+    task: { findUnique: jest.fn<any>(), delete: jest.fn<any>() }
   };
 
   beforeEach(async () => {
@@ -22,9 +23,37 @@ describe('TasksService', () => {
   // TODO tes NotFound (Bagian B): lengkapi tes ini berdasarkan kerangka TP-2 dan jawaban TP Anda,
   // sehingga tes ini memverifikasi findOne melempar NotFoundException saat task tidak ditemukan.
   it('findOne melempar NotFoundException jika task tidak ditemukan', async () => {
+    prismaMock.task.findUnique.mockResolvedValue(null);
+    await expect(service.findOne('x')).rejects.toThrow(NotFoundException);
   });
 
   // TODO tes AAA (Bagian B): tambahkan di sini dua tes dengan pola Arrange, Act, Assert
   // (findOne mengembalikan task jika ditemukan, dan remove memanggil delete untuk id yang ada)
+describe('findOne', () => {
+  it('mengembalikan task saat ditemukan', async () => {
+    const task = { id: '1', title: 'Test' };
+    prismaMock.task.findUnique.mockResolvedValue(task);
+    await expect(service.findOne('1')).resolves.toEqual(task);
+  });
+  it('melempar NotFoundException saat task tidak ada', async () => {
+    prismaMock.task.findUnique.mockResolvedValue(null);
+    await expect(service.findOne('missing')).rejects.toThrow(NotFoundException);
+  });
+});
+  
+describe('remove', () => {
+  it('melempar NotFoundException & tidak memanggil delete saat task tidak ada', async () => {
+    prismaMock.task.findUnique.mockResolvedValue(null);
+    await expect(service.remove('missing')).rejects.toThrow(NotFoundException);
+    expect(prismaMock.task.delete).not.toHaveBeenCalled();
+  });
+  it('menghapus task yang ada', async () => {
+    prismaMock.task.findUnique.mockResolvedValue({ id: '1' });
+    prismaMock.task.delete.mockResolvedValue({ id: '1' });
+    await service.remove('1');
+    expect(prismaMock.task.delete).toHaveBeenCalledWith({ where: { id: '1' } });
+  });
+});
+
   // sesuai instruksi Jurnal Bagian B.
 });
